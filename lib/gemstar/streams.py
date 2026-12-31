@@ -236,7 +236,7 @@ def a11_lineups(descrambled):
 def decode_1x(bits_1x, kind_2x=None):
     """Packets carried on the 1X (CEA-608 rate) lines of the Gemstar line.
     The clock packet is  07 'z' MIN HOUR DAY MONTH WEEKDAY YEAR TZ CHK 0F XOR  with every field = char & 0x3F
-    (HOUR & 0x1F, MONTH & 0x1F): WEEKDAY 1 = Sunday, YEAR = year - 1990, TZ = hours west of UTC (+32 while
+    (HOUR, DAY and MONTH & 0x1F; DAY can carry a 0x20 flag): WEEKDAY 1 = Sunday, YEAR = year - 1990, TZ = hours west of UTC (+32 while
     daylight saving is in effect). CHK makes bytes 2..9 sum to 127 (mod 128). The time is UTC.
     Returns (packets, clock_rows)."""
     b = bits_1x
@@ -276,6 +276,6 @@ def decode_1x(bits_1x, kind_2x=None):
         # fields: MIN HOUR DAY MONTH WEEKDAY(1 = Sunday) YEAR-1990 TZ(hours west of UTC, +32 = daylight saving)
         wd = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][(v[4] - 1) % 7]
         tz = v[6] & 0x1F
-        clock.append(dict(field=fl, utc=f"{1990 + v[5]:04d}-{v[3] & 0x1F:02d}-{v[2]:02d} {v[1] & 0x1F:02d}:{v[0]:02d}Z",
+        clock.append(dict(field=fl, utc=f"{1990 + v[5]:04d}-{v[3] & 0x1F:02d}-{v[2] & 0x1F:02d} {v[1] & 0x1F:02d}:{v[0]:02d}Z",
                           weekday=wd, utc_offset=-tz, dst=bool(v[6] & 0x20)))
     return pk, clock

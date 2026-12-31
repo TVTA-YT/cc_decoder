@@ -238,6 +238,8 @@ def text_elements(rest):
             ln = struct.unpack_from('<H', rest, i + 8)[0]
             p = i + 10
         else:
+            if i + 16 > len(rest):           # a boxed element cut off by the end of the object
+                break
             y0, x0, y1, x1, ln = struct.unpack_from('<5H', rest, i + 6)
             box = (y0, x0, y1, x1)
             p = i + 16

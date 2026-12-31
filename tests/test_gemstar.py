@@ -262,6 +262,23 @@ class TestStreams(TestCase):
         self.assertEqual(clock[0]['utc_offset'], -5)
         self.assertTrue(clock[0]['dst'])
 
+    def test_clock_day_flag(self):
+        # the DAY character can carry 0x20 (a Dec 2000 feed sends the 18th as 0x40 + 50)
+        vals = [0x40 + v for v in (59, 0, 50, 12, 2, 10, 5)]
+        chk = (0x7F - sum(vals)) & 0x7F
+        body = [0x07, ord('z')] + vals + [chk, 0x0F]
+        x = 0
+        for c in body:
+            x ^= c
+        body.append(x)
+        rows = []
+        for i in range(0, len(body), 2):
+            b1, b2 = odd(body[i]), odd(body[i + 1] if i + 1 < len(body) else 0)
+            rows.append([1] * 7 + [0, 0, 1] + [(b1 >> k) & 1 for k in range(8)] + [(b2 >> k) & 1 for k in range(8)] + [0])
+        pk, clock = decode_1x(bits_array(rows))
+        self.assertEqual(clock[0]['utc'], '2000-12-18 00:59Z')
+        self.assertEqual(clock[0]['weekday'], 'Mon')
+
     def test_a11_lineups(self):
         # header 13 chars (A11 at 5..7, lineup tag at 8..9), then 7-char records: pos(2) flag call(4)
         plain = b'\x07|B00A11X}@@@' + bytes([0x44, 0x42]) + b'yWSOC' + bytes([0x44, 0x43]) + b'yWFMY' + b'\x00'
@@ -353,6 +370,17 @@ class TestGuide(TestCase):
         self.assertEqual((p['air_date'], p['start'], p['duration_min'], p['genre'], p['subgenre'], p['year']),
                          ('2001-12-19', '20:00', 90, 'Movies', 'Western', 1959))
         self.assertEqual(g['lineups']['FAM-15fd-analog'][0]['network'], 'ABC')
+
+    def test_build_guide_two_digit_year(self):
+        # 1990s SIPs carry a two-digit year (970416); later ones only the last digit (11219)
+        def air(date, year):
+            row = dict(guide_channel=2, date=date, start=1200, end=1230, category=0, title='News', info='',
+                       description='', complete=True, vcr_plus_code='00000000', message=0)
+            return build_guide([], [row], {}, year)['programs'][0]['air_date']
+        self.assertEqual(air(970416, 1997), '1997-04-16')
+        self.assertEqual(air(101, 1999), '2000-01-01')       # Jan 2000 listing on a Dec 1999 tape
+        self.assertEqual(air(991231, 2000), '1999-12-31')
+        self.assertEqual(air(30519, 2003), '2003-05-19')
 
     def test_object_header(self):
         b = bytes([0x1E]) + bytes(17) + bytes([0x3F, 0x0B, 0x00, 0x0A]) + b'\x01\x02'
@@ -475,6 +503,11 @@ class TestGraphics(TestCase):
         self.assertEqual(len(els), 1)
         self.assertTrue(els[0]['centered'])
         self.assertEqual(graphics.clean_text(els[0]['raw']), 'Bose® now!')
+
+    def test_text_cut_off(self):
+        # a boxed text element whose header runs past the end of the object is dropped, not a crash
+        rest = b'\x02\x01' + struct.pack('<HHH', 30, 0, 5) + struct.pack('<HHH', 1, 2, 3)
+        self.assertEqual(graphics.text_elements(rest), [])
 
     def test_schedule(self):
         b = bytearray(18)

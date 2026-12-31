@@ -96,9 +96,18 @@ Archive; the program is identical in both, but the `.INP` tables differ.
 None of these files are in this repository. Point the decoder at your copy. The routine addresses are
 for that build of FREQCCD_.EXE; the decoder refuses a file of a different size.
 
-The `.INP` tables that are known to survive cover Jan 2000 – Mar 2001 (1996 disk) and Nov 2001 –
-Mar 2003 (2002 disk). Recordings from months without a table still decode everything except the long
-`|B` packets.
+The `.INP` tables that are known to survive, 32 in all (file name = month followed by the two-digit year):
+
+| disk | months | files |
+|---|---|---|
+| 1996 disk | Jan 2000 – Mar 2001 | `100.INP` … `1200.INP`, `101.INP`, `201.INP`, `301.INP` |
+| 2002 disk | Nov 2001 – Mar 2003 | `1101.INP`, `1201.INP`, `102.INP` … `1202.INP`, `103.INP`, `203.INP`, `303.INP` |
+
+No tables are known for 1997–1999, Apr–Oct 2001, or Apr 2003 onward. Put every table you have in one folder
+(`--inp-dir`, or next to FREQCCD_.EXE); the decoder tries them all and picks the right one. The tables are
+needed only for the long `|B` packets. Program listings, lineups and graphics come from the Type B messages,
+which need FREQCCD_.EXE and `DDPACKET.BIN` but no `.INP` table, so recordings from months without a table
+still decode everything else.
 
 ## Physical layer
 
@@ -185,7 +194,8 @@ The 1X lines carry the same `07 … 0F <xor>` packets, plus the **clock**:
 07 'z' MIN HOUR DAY MONTH WEEKDAY YEAR TZ CHK 0F XOR
 ```
 
-Each field is `char & 0x3F` (characters are 0x40 + a 6-bit value); HOUR and MONTH use `& 0x1F`.
+Each field is `char & 0x3F` (characters are 0x40 + a 6-bit value); HOUR, DAY and MONTH use `& 0x1F` (DAY can carry a
+0x20 flag: a December 2000 feed sends the 18th as 50).
 WEEKDAY is 1 = Sunday … 7 = Saturday, YEAR is the year − 1990, and TZ is the station's offset in hours west
 of UTC, plus 32 while daylight saving is in effect (37 = Eastern daylight time, 6 = Central standard time).
 CHK makes bytes 2–9 sum to 127 (mod 128). The time is UTC, one tick per minute, and matches program changes
@@ -336,6 +346,7 @@ byte 2 = height / 2, 15-bit RGB palette, then compressed pixels.
 |---|---|---|---|
 | 1997-10-31 | cap1440, 16 | no Type B; `\|B` table not held | clock, raw `\|B` packets |
 | 1999-12-31, FOX Family | cap1440, 17 + 18 | 2000-01 / `100.INP` | nearly idle feed; 0x10 |
+| 2000-12-17, FOX Family | cap1440, 17 | 2001-01 / `1200.INP` | 11,610 programs, 2 lineups, ad screens + detail pages |
 | 2001-12-12 | cap1440, 17 | 2001-12 / `1201.INP` | 1,999 programs, 2 lineups, genres |
 | 2001-12-31, ABC Family | cap1440, 17 | 2002-01 / `102.INP` | 57 programs |
 | 2003-02-09, WLUK | cap1440, 16 | 2003-02 / `203.INP` | lineups (analog + digital), 0x12 records |
@@ -356,4 +367,4 @@ test on your own files, set `GEMSTAR_FREQCCD` and `GEMSTAR_CAPTURE`.
 - `|B` record types other than A11, and the FREQCCD classes they belong to.
 - Mapping SIP guide channels to stations.
 - Confirming the SIP flag byte's bit 5 (SAP) against a capture with known second-audio programs.
-- `.INP` tables for 1999, mid-2001 and from April 2003 on.
+- `.INP` tables for 1997–1999, Apr–Oct 2001 and from April 2003 on.

@@ -211,9 +211,13 @@ def build_guide(messages, listings=None, a11=None, recording_year=None, source=N
         d = r['date']
         y = None
         if recording_year:
-            y = recording_year - recording_year % 10 + d // 10000
-            if y > recording_year + 1:
-                y -= 10
+            # 1990s SIPs carry a two-digit year (970416); later ones only the last digit (10416).
+            # Take the reading closest to the recording year (listings run at most ~a week ahead).
+            q = d // 10000
+            cands = [recording_year - recording_year % 100 + q + k for k in (-100, 0, 100)]
+            if q < 10:
+                cands += [recording_year - recording_year % 10 + q + k for k in (-10, 0, 10)]
+            y = min(cands, key=lambda c: (abs(c - recording_year), c))
         cat = r['category']
         p = dict(air_date=f'{y:04d}-{d // 100 % 100:02d}-{d % 100:02d}' if y else str(d),
                  start=f"{(r['start'] // 60) % 24:02d}:{r['start'] % 60:02d}",

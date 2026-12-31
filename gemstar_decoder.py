@@ -109,10 +109,17 @@ def decode_line(li, geo, bits2, bits1, fq, args, outdir):
     # recording date: --date, else the 1X clock
     rec = parse_date(args.date)
     if rec is None and clock:
-        c = clock[len(clock) // 2]
-        t = datetime.datetime.strptime(c['utc'], '%Y-%m-%d %H:%MZ') + datetime.timedelta(hours=c['utc_offset'] + c['dst'])
-        rec = t.date()                      # local date at the station
-        summary['date_from_clock'] = str(rec)
+        # a damaged clock packet can pass its checksum with an impossible field; use valid ones only
+        good = []
+        for c in clock:
+            try:
+                good.append(datetime.datetime.strptime(c['utc'], '%Y-%m-%d %H:%MZ')
+                            + datetime.timedelta(hours=c['utc_offset'] + c['dst']))
+            except (ValueError, TypeError, KeyError):
+                pass
+        if good:
+            rec = good[len(good) // 2].date()   # local date at the station
+            summary['date_from_clock'] = str(rec)
 
     # ---- Type B messages
     messages = []
